@@ -1,23 +1,27 @@
 import type { Logger } from "../../shared/logger/logger.js";
 
-export const createSampleHelloUseCase = () => {
-	return (logger: Logger) => {
+export type SampleTextInput = {
+	text: string;
+};
+
+export class SampleHelloUseCase {
+	execute(logger: Logger) {
 		// ログ出力
 		logger.info("SampleHelloUseCaseを実行！");
 
 		return {
 			message: "Hello World !!",
 		};
-	};
-};
+	}
+}
 
-export const createSampleTextUseCase = () => {
-	return (logger: Logger, text: string) => {
+export class SampleTextUseCase {
+	execute(logger: Logger, input: SampleTextInput) {
 		// ログ出力
-		logger.info("SampleTextUseCaseを実行！", { text });
+		logger.info("SampleTextUseCaseを実行！", { text: input.text });
 
 		return {
-			message: text,
+			message: input.text,
 		};
-	};
-};
+	}
+}

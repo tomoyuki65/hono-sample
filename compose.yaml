@@ -1,0 +1,20 @@
+services:
+  pg:
+    container_name: hono-sample-pg
+    build:
+      context: .
+      dockerfile: ./deploy/docker/local/db/pg/Dockerfile
+    environment:
+      POSTGRES_DB: "local-db-pg"
+      POSTGRES_USER: "root"
+      POSTGRES_PASSWORD: "root-pass"
+      # ローカル環境でもパスワードを有効化する設定
+      POSTGRES_INITDB_ARGS: --auth-local=scram-sha-256 --auth-host=scram-sha-256
+    volumes:
+      - hono-sample-pg-data:/var/lib/postgresql
+      # 初回起動時にSQLを実行する設定
+      - ./deploy/docker/local/db/pg/init:/docker-entrypoint-initdb.d
+    ports:
+      - "5432:5432"
+volumes:
+  hono-sample-pg-data:

@@ -1,11 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Logger } from "../../shared/logger/logger.js";
-import {
-	createSampleHelloUseCase,
-	createSampleTextUseCase,
-} from "./useCase.js";
+import { SampleHelloUseCase, SampleTextUseCase } from "./useCase.js";
 
-//　ロガーのモック化
+// ロガーのモック化
 const createMockLogger = (): Logger => ({
 	info: vi.fn(),
 	warn: vi.fn(),
@@ -21,13 +18,13 @@ beforeEach(() => {
 	logger = createMockLogger();
 });
 
-describe("createSampleHelloUseCase", () => {
+describe("SampleHelloUseCase", () => {
 	it("Hello Worldを返す", () => {
 		// ユースケース作成
-		const useCase = createSampleHelloUseCase();
+		const useCase = new SampleHelloUseCase();
 
 		// ユースケース実行
-		const result = useCase(logger);
+		const result = useCase.execute(logger);
 
 		// 検証
 		expect(result).toEqual({
@@ -38,13 +35,15 @@ describe("createSampleHelloUseCase", () => {
 	});
 });
 
-describe("createSampleTextUseCase", () => {
+describe("SampleTextUseCase", () => {
 	it("渡されたtextを返す", () => {
 		// ユースケース作成
-		const useCase = createSampleTextUseCase();
+		const useCase = new SampleTextUseCase();
 
 		// ユースケース実行
-		const result = useCase(logger, "テストメッセージ");
+		const result = useCase.execute(logger, {
+			text: "テストメッセージ",
+		});
 
 		// 検証
 		expect(result).toEqual({

@@ -2,10 +2,10 @@
 	"name": "hono-sample",
 	"type": "module",
 	"engines": {
-    "node": "24.21.0",
-    "pnpm": "12.6.0"
-  },
-  "packageManager": "pnpm@12.6.0",
+		"node": "24.21.0",
+		"pnpm": "12.6.0"
+	},
+	"packageManager": "pnpm@12.6.0",
 	"scripts": {
 		"dev": "pnpm run dev:node",
 		"dev:node": "tsx watch src/runtime/node/server.ts",
@@ -22,14 +22,24 @@
 	"dependencies": {
 		"@hono/node-server": "^2.1.1",
 		"@hono/zod-validator": "^0.9.1",
+		"better-sqlite3": "^13.0.3",
+		"dotenv": "^18.0.4",
+		"drizzle-orm": "^0.45.3",
 		"hono": "^4.13.9",
+		"pg": "^8.23.0",
 		"zod": "^4.6.5"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "^2.5.14",
+		"@cloudflare/workers-types": "^5.20260928.1",
+		"@types/better-sqlite3": "^9.6.0",
 		"@types/node": "^26.1.1",
+		"@types/pg": "^8.23.1",
+		"drizzle-kit": "^0.31.11",
+		"node-gyp": "^13.0.2",
 		"tsx": "^4.23.0",
 		"typescript": "^7.0.2",
-		"vitest": "^5.0.2"
+		"vitest": "^5.0.2",
+		"wrangler": "^4.142.0"
 	}
 }

@@ -5,11 +5,11 @@
 		"strict": true,
 		"verbatimModuleSyntax": true,
 		"skipLibCheck": true,
-		"types": ["node"],
+		"types": ["node", "@cloudflare/workers-types"],
 		"jsx": "react-jsx",
 		"jsxImportSource": "hono/jsx",
 		"rootDir": "./src",
 		"outDir": "./dist"
 	},
-	"exclude": ["node_modules"]
+	"exclude": ["node_modules", "drizzle.pg.config.ts", "drizzle.d1.config.ts"]
 }

@@ -1,0 +1,20 @@
+{
+	"name": "local-d1",
+	"main": "src/runtime/cloudflare/worker.ts",
+	"compatibility_date": "2026-09-29",
+
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "local-db-d1",
+			"database_id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+			"migrations_dir": "src/infrastructure/database/drizzle/d1/migrations"
+		},
+		{
+			"binding": "TEST_DB",
+			"database_name": "testing-db-d1",
+			"database_id": "yyyyyyyy-yyyy-yyyy-yyyy-yyyyyyyyyyyy",
+			"migrations_dir": "src/infrastructure/database/drizzle/d1/migrations"
+		}
+	]
+}

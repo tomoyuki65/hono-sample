@@ -1,58 +1,66 @@
 import { Hono } from "hono";
 import { requestId } from "hono/request-id";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createContainer } from "../../../../di/container.js";
-import { config } from "../../../../runtime/node/config.js";
-import {
-	createSampleHelloUseCase,
-	createSampleTextUseCase,
+import type {
+	SampleHelloUseCase,
+	SampleTextUseCase,
 } from "../../../../supporting/sample/useCase.js";
 import { requestLogger } from "../../middleware/requestLogger.js";
 import { createSampleRoutes } from "./routes.js";
 
 let app: Hono;
 
+// UseCaseのモック
+let sampleHelloUseCase: {
+	execute: ReturnType<typeof vi.fn>;
+};
+
+let sampleTextUseCase: {
+	execute: ReturnType<typeof vi.fn>;
+};
+
 // ログ出力の無効化
 vi.spyOn(console, "log").mockImplementation(() => {});
 
-// モック化
-vi.mock("../../../../supporting/sample/useCase.js", () => ({
-	createSampleHelloUseCase: vi.fn(),
-	createSampleTextUseCase: vi.fn(),
-}));
-
 // テスト前の共通セットアップ
 beforeEach(() => {
-	// モックの戻り値設定
-	vi.mocked(createSampleHelloUseCase).mockReturnValue(() => ({
-		message: "Hello World !!",
-	}));
+	// モックの初期化
+	sampleHelloUseCase = {
+		execute: vi.fn().mockReturnValue({
+			message: "Hello World !!",
+		}),
+	};
 
-	vi.mocked(createSampleTextUseCase).mockReturnValue(() => ({
-		message: "テキスト！",
-	}));
+	sampleTextUseCase = {
+		execute: vi.fn().mockReturnValue({
+			message: "テキスト！",
+		}),
+	};
 
 	// ルーター設定
-	const container = createContainer(config);
-	const sampleRoutes = createSampleRoutes(container);
+	const sampleRoutes = createSampleRoutes(
+		sampleHelloUseCase as unknown as SampleHelloUseCase,
+		sampleTextUseCase as unknown as SampleTextUseCase,
+	);
+
 	app = new Hono();
 	app.use("*", requestId());
 	app.use("*", requestLogger);
 	app.route("/sample", sampleRoutes);
 });
 
-describe("GET /", () => {
+describe("GET /sample", () => {
 	it("正常終了すること", async () => {
 		// テスト実行
 		const response = await app.request("/sample");
 
 		// 検証
 		expect(response.status).toBe(200);
-		expect(createSampleHelloUseCase).toHaveBeenCalledTimes(1);
+		expect(sampleHelloUseCase.execute).toHaveBeenCalledTimes(1);
 	});
 });
 
-describe("POST /", () => {
+describe("POST /sample", () => {
 	it("正常終了すること", async () => {
 		// テスト実行
 		const response = await app.request("/sample", {
@@ -67,7 +75,10 @@ describe("POST /", () => {
 
 		// 検証
 		expect(response.status).toBe(200);
-		expect(createSampleTextUseCase).toHaveBeenCalledTimes(1);
+		expect(sampleTextUseCase.execute).toHaveBeenCalledTimes(1);
+		expect(sampleTextUseCase.execute).toHaveBeenCalledWith(expect.anything(), {
+			text: "サンプル！",
+		});
 	});
 
 	it("textが未指定の場合にバリデーションエラーになること", async () => {
@@ -84,7 +95,7 @@ describe("POST /", () => {
 
 		// 検証
 		expect(response.status).toBe(400);
-		expect(createSampleTextUseCase).toHaveBeenCalledTimes(1);
+		expect(sampleTextUseCase.execute).not.toHaveBeenCalled();
 	});
 
 	it("textが全角10文字以内の場合に正常終了すること", async () => {
@@ -101,7 +112,7 @@ describe("POST /", () => {
 
 		// 検証
 		expect(response.status).toBe(200);
-		expect(createSampleTextUseCase).toHaveBeenCalledTimes(1);
+		expect(sampleTextUseCase.execute).toHaveBeenCalledTimes(1);
 	});
 
 	it("textが全角10文字を超えている場合にバリデーションエラーになること", async () => {
@@ -118,7 +129,7 @@ describe("POST /", () => {
 
 		// 検証
 		expect(response.status).toBe(400);
-		expect(createSampleTextUseCase).toHaveBeenCalledTimes(1);
+		expect(sampleTextUseCase.execute).not.toHaveBeenCalled();
 	});
 
 	it("textが半角10文字以内の場合に正常終了すること", async () => {
@@ -135,7 +146,7 @@ describe("POST /", () => {
 
 		// 検証
 		expect(response.status).toBe(200);
-		expect(createSampleTextUseCase).toHaveBeenCalledTimes(1);
+		expect(sampleTextUseCase.execute).toHaveBeenCalledTimes(1);
 	});
 
 	it("textが半角10文字を超えている場合にバリデーションエラーになること", async () => {
@@ -152,6 +163,6 @@ describe("POST /", () => {
 
 		// 検証
 		expect(response.status).toBe(400);
-		expect(createSampleTextUseCase).toHaveBeenCalledTimes(1);
+		expect(sampleTextUseCase.execute).not.toHaveBeenCalled();
 	});
 });
