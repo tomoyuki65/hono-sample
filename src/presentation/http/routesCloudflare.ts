@@ -1,8 +1,8 @@
 import { Hono } from "hono";
-import type { Container } from "../../di/types.js";
+import type { CloudflareContainer } from "../../di/cloudflareContainer.js";
 import { createSampleRoutes } from "../http/supporting/sample/routes.js";
 
-export const createRoutesCloudflare = (container: Container) => {
+export const createRoutesCloudflare = (container: CloudflareContainer) => {
 	/******************************
 	 * v1用のルーティング
 	 ******************************/

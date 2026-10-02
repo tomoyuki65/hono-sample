@@ -1,8 +1,9 @@
 import { Hono } from "hono";
-import type { Container } from "../../di/types.js";
+import type { NodeContainer } from "../../di/nodeContainer.js";
+import { createUserRoutes } from "../http/generic/user/routes.js";
 import { createSampleRoutes } from "../http/supporting/sample/routes.js";
 
-export const createRoutesNode = (container: Container) => {
+export const createRoutesNode = (container: NodeContainer) => {
 	/******************************
 	 * v1用のルーティング
 	 ******************************/
@@ -13,6 +14,17 @@ export const createRoutesNode = (container: Container) => {
 		createSampleRoutes(
 			container.sampleHelloUseCase,
 			container.sampleTextUseCase,
+		),
+	);
+
+	v1.route(
+		"/users",
+		createUserRoutes(
+			container.createUserUseCase,
+			container.findUsersUseCase,
+			container.findUserUseCase,
+			container.updateUserUseCase,
+			container.deleteUserUseCase,
 		),
 	);
 
