@@ -6,9 +6,8 @@ export const createRoutesCloudflare = (container: CloudflareContainer) => {
 	/******************************
 	 * v1用のルーティング
 	 ******************************/
-	const v1 = new Hono();
-
-	v1.route(
+	// Honoでルーティングを作る際は、メソッドチェーン推薦
+	const v1 = new Hono().route(
 		"/sample",
 		createSampleRoutes(
 			container.sampleHelloUseCase,
@@ -19,9 +18,5 @@ export const createRoutesCloudflare = (container: CloudflareContainer) => {
 	/******************************
 	 * ルーティング設定
 	 ******************************/
-	const routes = new Hono();
-
-	routes.route("/v1", v1);
-
-	return routes;
+	return new Hono().route("/v1", v1);
 };

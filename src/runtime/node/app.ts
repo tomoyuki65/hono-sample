@@ -10,4 +10,4 @@ export const createNodeApp = (config: NodeConfig) => {
 	return createApp(config).route("/api", createRoutesNode(container));
 };
 
-export type createNodeApp = ReturnType<typeof createNodeApp>;
+export type NodeApp = ReturnType<typeof createNodeApp>;
