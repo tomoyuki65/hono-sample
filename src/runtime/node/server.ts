@@ -1,17 +1,9 @@
 import { serve } from "@hono/node-server";
-import { createApp } from "../../app.js";
-import { createNodeContainer } from "../../di/nodeContainer.js";
-import { createRoutesNode } from "../../presentation/http/routesNode.js";
+import { createNodeApp } from "./app.js";
 import { config } from "./config.js";
 
-// DIコンテナ作成
-const container = createNodeContainer(config);
-
-// Node用のルーティング作成
-const routes = createRoutesNode(container);
-
-// app作成
-export const app = createApp(config, routes);
+// Node.js環境用のapp作成
+const app = createNodeApp(config);
 
 // サーバー起動処理
 serve(

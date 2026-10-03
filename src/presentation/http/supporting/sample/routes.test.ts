@@ -1,14 +1,17 @@
 import { Hono } from "hono";
-import { requestId } from "hono/request-id";
+import { testClient } from "hono/testing";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createApp } from "../../../../app.js";
+import type { NodeConfig } from "../../../../runtime/node/config.js";
+import { config } from "../../../../runtime/node/config.js";
 import type {
 	SampleHelloUseCase,
 	SampleTextUseCase,
 } from "../../../../supporting/sample/useCase.js";
-import { requestLogger } from "../../middleware/requestLogger.js";
 import { createSampleRoutes } from "./routes.js";
 
-let app: Hono;
+// ログ出力の無効化
+vi.spyOn(console, "log").mockImplementation(() => {});
 
 // UseCaseのモック
 let sampleHelloUseCase: {
@@ -19,8 +22,27 @@ let sampleTextUseCase: {
 	execute: ReturnType<typeof vi.fn>;
 };
 
-// ログ出力の無効化
-vi.spyOn(console, "log").mockImplementation(() => {});
+// テスト用クライアント作成関数
+const createTestClient = (config: NodeConfig) => {
+	// ルーティング設定
+	const v1 = new Hono().route(
+		"/sample",
+		createSampleRoutes(
+			sampleHelloUseCase as SampleHelloUseCase,
+			sampleTextUseCase as SampleTextUseCase,
+		),
+	);
+	const routes = new Hono().route("/v1", v1);
+	const app = createApp(config).route("/api", routes);
+
+	return testClient(app);
+};
+
+// テスト用クライアント変数
+let client: ReturnType<typeof createTestClient>;
+
+// テスト用コンフィグ変数
+let testConfig: NodeConfig;
 
 // テスト前の共通セットアップ
 beforeEach(() => {
@@ -37,22 +59,17 @@ beforeEach(() => {
 		}),
 	};
 
-	// ルーター設定
-	const sampleRoutes = createSampleRoutes(
-		sampleHelloUseCase as unknown as SampleHelloUseCase,
-		sampleTextUseCase as unknown as SampleTextUseCase,
-	);
+	testConfig = {
+		...config,
+	};
 
-	app = new Hono();
-	app.use("*", requestId());
-	app.use("*", requestLogger);
-	app.route("/sample", sampleRoutes);
+	client = createTestClient(testConfig);
 });
 
-describe("GET /sample", () => {
+describe("GET /api/v1/sample", () => {
 	it("正常終了すること", async () => {
 		// テスト実行
-		const response = await app.request("/sample");
+		const response = await client.api.v1.sample.$get();
 
 		// 検証
 		expect(response.status).toBe(200);
@@ -60,17 +77,13 @@ describe("GET /sample", () => {
 	});
 });
 
-describe("POST /sample", () => {
+describe("POST /api/v1/sample", () => {
 	it("正常終了すること", async () => {
 		// テスト実行
-		const response = await app.request("/sample", {
-			method: "POST",
-			headers: {
-				"Content-Type": "application/json",
-			},
-			body: JSON.stringify({
+		const response = await client.api.v1.sample.$post({
+			json: {
 				text: "サンプル！",
-			}),
+			},
 		});
 
 		// 検証
@@ -83,14 +96,10 @@ describe("POST /sample", () => {
 
 	it("textが未指定の場合にバリデーションエラーになること", async () => {
 		// テスト実行
-		const response = await app.request("/sample", {
-			method: "POST",
-			headers: {
-				"Content-Type": "application/json",
-			},
-			body: JSON.stringify({
+		const response = await client.api.v1.sample.$post({
+			json: {
 				text: "",
-			}),
+			},
 		});
 
 		// 検証
@@ -100,14 +109,10 @@ describe("POST /sample", () => {
 
 	it("textが全角10文字以内の場合に正常終了すること", async () => {
 		// テスト実行
-		const response = await app.request("/sample", {
-			method: "POST",
-			headers: {
-				"Content-Type": "application/json",
-			},
-			body: JSON.stringify({
+		const response = await client.api.v1.sample.$post({
+			json: {
 				text: "あいうえおかきくけこ",
-			}),
+			},
 		});
 
 		// 検証
@@ -117,14 +122,10 @@ describe("POST /sample", () => {
 
 	it("textが全角10文字を超えている場合にバリデーションエラーになること", async () => {
 		// テスト実行
-		const response = await app.request("/sample", {
-			method: "POST",
-			headers: {
-				"Content-Type": "application/json",
-			},
-			body: JSON.stringify({
+		const response = await client.api.v1.sample.$post({
+			json: {
 				text: "あいうえおかきくけこさ",
-			}),
+			},
 		});
 
 		// 検証
@@ -134,14 +135,10 @@ describe("POST /sample", () => {
 
 	it("textが半角10文字以内の場合に正常終了すること", async () => {
 		// テスト実行
-		const response = await app.request("/sample", {
-			method: "POST",
-			headers: {
-				"Content-Type": "application/json",
-			},
-			body: JSON.stringify({
+		const response = await client.api.v1.sample.$post({
+			json: {
 				text: "abcdefghij",
-			}),
+			},
 		});
 
 		// 検証
@@ -151,14 +148,10 @@ describe("POST /sample", () => {
 
 	it("textが半角10文字を超えている場合にバリデーションエラーになること", async () => {
 		// テスト実行
-		const response = await app.request("/sample", {
-			method: "POST",
-			headers: {
-				"Content-Type": "application/json",
-			},
-			body: JSON.stringify({
+		const response = await client.api.v1.sample.$post({
+			json: {
 				text: "abcdefghijk",
-			}),
+			},
 		});
 
 		// 検証

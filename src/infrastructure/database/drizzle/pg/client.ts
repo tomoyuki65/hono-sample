@@ -25,7 +25,7 @@ export type PgTransaction = Parameters<
 export type PgDbClient = PgDatabase | PgTransaction;
 
 // DBインスタンス生成用関数
-export const createDbPg = (config: PgConfig): PgDatabase => {
+export const createDbPg = (config: PgConfig) => {
 	const pool = new Pool({
 		database: config.name,
 		user: config.user,
@@ -36,7 +36,14 @@ export const createDbPg = (config: PgConfig): PgDatabase => {
 		maxLifetimeSeconds: config.connMaxLifetime,
 	});
 
-	return drizzle({
+	const db = drizzle({
 		client: pool,
 	});
+
+	return {
+		pool,
+		db,
+	};
 };
+
+export type DbPg = ReturnType<typeof createDbPg>;

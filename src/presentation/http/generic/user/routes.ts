@@ -72,64 +72,53 @@ export const createUserRoutes = (
 	updateUserUseCase: UpdateUserUseCase,
 	deleteUserUseCase: DeleteUserUseCase,
 ) => {
-	const routes = new Hono();
-
-	// ユーザー作成
-	routes.post("/", zValidator("json", createUserRequestBodySchema), (c) => {
-		// バリデーション済みのリクエストパラメータを取得
-		const { lastName, firstName, totalPurchaseAmount } = c.req.valid("json");
-
-		// インプットパラメータ作成
-		const input: CreateUserInput = {
-			lastName,
-			firstName,
-			totalPurchaseAmount,
-		};
-
-		return createCreateUserHandler(createUserUseCase)(c, input);
-	});
-
-	// ユーザー一覧取得
-	routes.get("/", createFindUsersHandler(findUsersUseCase));
-
-	// ユーザー取得
-	routes.get("/:uid", zValidator("param", findUserRequestParamSchema), (c) => {
-		// バリデーション済みのリクエストパラメータを取得
-		const { uid } = c.req.valid("param");
-
-		// インプットパラメータ作成
-		const input: FindUserInput = { uid };
-
-		return createFindUserHandler(findUserUseCase)(c, input);
-	});
-
-	// ユーザー更新
-	routes.put(
-		"/:uid",
-		zValidator("param", updateUserRequestParamSchema),
-		zValidator("json", updateUserRequestBodySchema),
-		(c) => {
+	// Honoでルーティングを作る際は、メソッドチェーン推薦
+	const routes = new Hono()
+		.post("/", zValidator("json", createUserRequestBodySchema), (c) => {
 			// バリデーション済みのリクエストパラメータを取得
-			const { uid } = c.req.valid("param");
 			const { lastName, firstName, totalPurchaseAmount } = c.req.valid("json");
 
 			// インプットパラメータ作成
-			const input: UpdateUserInput = {
-				uid,
+			const input: CreateUserInput = {
 				lastName,
 				firstName,
 				totalPurchaseAmount,
 			};
 
-			return createUpdateUserHandler(updateUserUseCase)(c, input);
-		},
-	);
+			return createCreateUserHandler(createUserUseCase)(c, input);
+		})
+		.get("/", createFindUsersHandler(findUsersUseCase))
+		.get("/:uid", zValidator("param", findUserRequestParamSchema), (c) => {
+			// バリデーション済みのリクエストパラメータを取得
+			const { uid } = c.req.valid("param");
 
-	// ユーザー削除
-	routes.delete(
-		"/:uid",
-		zValidator("param", deleteUserRequestParamSchema),
-		(c) => {
+			// インプットパラメータ作成
+			const input: FindUserInput = { uid };
+
+			return createFindUserHandler(findUserUseCase)(c, input);
+		})
+		.put(
+			"/:uid",
+			zValidator("param", updateUserRequestParamSchema),
+			zValidator("json", updateUserRequestBodySchema),
+			(c) => {
+				// バリデーション済みのリクエストパラメータを取得
+				const { uid } = c.req.valid("param");
+				const { lastName, firstName, totalPurchaseAmount } =
+					c.req.valid("json");
+
+				// インプットパラメータ作成
+				const input: UpdateUserInput = {
+					uid,
+					lastName,
+					firstName,
+					totalPurchaseAmount,
+				};
+
+				return createUpdateUserHandler(updateUserUseCase)(c, input);
+			},
+		)
+		.delete("/:uid", zValidator("param", deleteUserRequestParamSchema), (c) => {
 			// バリデーション済みのリクエストパラメータを取得
 			const { uid } = c.req.valid("param");
 
@@ -137,8 +126,7 @@ export const createUserRoutes = (
 			const input: DeleteUserInput = { uid };
 
 			return createDeleteUserHandler(deleteUserUseCase)(c, input);
-		},
-	);
+		});
 
 	return routes;
 };

@@ -1,6 +1,7 @@
 import { Hono } from "hono";
-import { requestId } from "hono/request-id";
+import { testClient } from "hono/testing";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createApp } from "../../../../app.js";
 import type {
 	CreateUserUseCase,
 	DeleteUserUseCase,
@@ -8,34 +9,50 @@ import type {
 	FindUserUseCase,
 	UpdateUserUseCase,
 } from "../../../../generic/user/useCase.js";
-import { requestLogger } from "../../middleware/requestLogger.js";
+import type { NodeConfig } from "../../../../runtime/node/config.js";
+import { config } from "../../../../runtime/node/config.js";
 import { createUserRoutes } from "./routes.js";
-
-let app: Hono;
-
-// UseCaseのモック
-let createUserUseCase: {
-	execute: ReturnType<typeof vi.fn>;
-};
-
-let findUsersUseCase: {
-	execute: ReturnType<typeof vi.fn>;
-};
-
-let findUserUseCase: {
-	execute: ReturnType<typeof vi.fn>;
-};
-
-let updateUserUseCase: {
-	execute: ReturnType<typeof vi.fn>;
-};
-
-let deleteUserUseCase: {
-	execute: ReturnType<typeof vi.fn>;
-};
 
 // ログ出力の無効化
 vi.spyOn(console, "log").mockImplementation(() => {});
+
+// UseCaseのモック
+type MockUseCase = {
+	execute: ReturnType<typeof vi.fn>;
+};
+let createUserUseCase: MockUseCase;
+let findUsersUseCase: MockUseCase;
+let findUserUseCase: MockUseCase;
+let updateUserUseCase: MockUseCase;
+let deleteUserUseCase: MockUseCase;
+
+// テスト用クライアント作成関数
+const createTestClient = (config: NodeConfig) => {
+	// ルーティング設定
+	const v1 = new Hono().route(
+		"/users",
+		createUserRoutes(
+			createUserUseCase as unknown as CreateUserUseCase,
+			findUsersUseCase as unknown as FindUsersUseCase,
+			findUserUseCase as unknown as FindUserUseCase,
+			updateUserUseCase as unknown as UpdateUserUseCase,
+			deleteUserUseCase as unknown as DeleteUserUseCase,
+		),
+	);
+	const routes = new Hono().route("/v1", v1);
+	const app = createApp(config).route("/api", routes);
+
+	return testClient(app);
+};
+
+// テスト用クライアント変数
+let client: ReturnType<typeof createTestClient>;
+
+// テスト用コンフィグ変数
+let testConfig: NodeConfig;
+
+// テストデータ用のUID
+let uid: string;
 
 // テスト前の共通セットアップ
 beforeEach(() => {
@@ -77,34 +94,24 @@ beforeEach(() => {
 		}),
 	};
 
-	// ルーター設定
-	const userRoutes = createUserRoutes(
-		createUserUseCase as unknown as CreateUserUseCase,
-		findUsersUseCase as unknown as FindUsersUseCase,
-		findUserUseCase as unknown as FindUserUseCase,
-		updateUserUseCase as unknown as UpdateUserUseCase,
-		deleteUserUseCase as unknown as DeleteUserUseCase,
-	);
+	testConfig = {
+		...config,
+	};
 
-	app = new Hono();
-	app.use("*", requestId());
-	app.use("*", requestLogger);
-	app.route("/users", userRoutes);
+	client = createTestClient(testConfig);
+
+	uid = "550e8400-e29b-41d4-a716-446655440000";
 });
 
-describe("POST /user", () => {
+describe("POST /api/v1/users", () => {
 	it("正常終了すること", async () => {
 		// テスト実行
-		const response = await app.request("/users", {
-			method: "POST",
-			headers: {
-				"Content-Type": "application/json",
-			},
-			body: JSON.stringify({
+		const response = await client.api.v1.users.$post({
+			json: {
 				lastName: "山田",
 				firstName: "太郎",
 				totalPurchaseAmount: 1000,
-			}),
+			},
 		});
 
 		// 検証
@@ -119,15 +126,11 @@ describe("POST /user", () => {
 
 	it("lastNameが未指定の場合にバリデーションエラーになること", async () => {
 		// テスト実行
-		const response = await app.request("/users", {
-			method: "POST",
-			headers: {
-				"Content-Type": "application/json",
-			},
-			body: JSON.stringify({
+		const response = await client.api.v1.users.$post({
+			json: {
 				firstName: "太郎",
 				totalPurchaseAmount: 1000,
-			}),
+			} as never,
 		});
 
 		// 検証
@@ -137,15 +140,11 @@ describe("POST /user", () => {
 
 	it("firstNameが未指定の場合にバリデーションエラーになること", async () => {
 		// テスト実行
-		const response = await app.request("/users", {
-			method: "POST",
-			headers: {
-				"Content-Type": "application/json",
-			},
-			body: JSON.stringify({
+		const response = await client.api.v1.users.$post({
+			json: {
 				lastName: "山田",
 				totalPurchaseAmount: 1000,
-			}),
+			} as never,
 		});
 
 		// 検証
@@ -155,15 +154,11 @@ describe("POST /user", () => {
 
 	it("totalPurchaseAmountが未指定の場合にバリデーションエラーになること", async () => {
 		// テスト実行
-		const response = await app.request("/users", {
-			method: "POST",
-			headers: {
-				"Content-Type": "application/json",
-			},
-			body: JSON.stringify({
+		const response = await client.api.v1.users.$post({
+			json: {
 				lastName: "山田",
 				firstName: "太郎",
-			}),
+			} as never,
 		});
 
 		// 検証
@@ -173,16 +168,12 @@ describe("POST /user", () => {
 
 	it("lastNameが10文字以内の場合に正常終了すること", async () => {
 		// テスト実行
-		const response = await app.request("/users", {
-			method: "POST",
-			headers: {
-				"Content-Type": "application/json",
-			},
-			body: JSON.stringify({
+		const response = await client.api.v1.users.$post({
+			json: {
 				lastName: "あいうえおかきくけこ",
 				firstName: "太郎",
 				totalPurchaseAmount: 1000,
-			}),
+			},
 		});
 
 		// 検証
@@ -192,16 +183,12 @@ describe("POST /user", () => {
 
 	it("lastNameが10文字を超えている場合にバリデーションエラーになること", async () => {
 		// テスト実行
-		const response = await app.request("/users", {
-			method: "POST",
-			headers: {
-				"Content-Type": "application/json",
-			},
-			body: JSON.stringify({
+		const response = await client.api.v1.users.$post({
+			json: {
 				lastName: "あいうえおかきくけこさ",
 				firstName: "太郎",
 				totalPurchaseAmount: 1000,
-			}),
+			},
 		});
 
 		// 検証
@@ -211,16 +198,12 @@ describe("POST /user", () => {
 
 	it("firstNameが10文字以内の場合に正常終了すること", async () => {
 		// テスト実行
-		const response = await app.request("/users", {
-			method: "POST",
-			headers: {
-				"Content-Type": "application/json",
-			},
-			body: JSON.stringify({
+		const response = await client.api.v1.users.$post({
+			json: {
 				lastName: "山田",
 				firstName: "あいうえおかきくけこ",
 				totalPurchaseAmount: 1000,
-			}),
+			},
 		});
 
 		// 検証
@@ -230,16 +213,12 @@ describe("POST /user", () => {
 
 	it("firstNameが10文字を超えている場合にバリデーションエラーになること", async () => {
 		// テスト実行
-		const response = await app.request("/users", {
-			method: "POST",
-			headers: {
-				"Content-Type": "application/json",
-			},
-			body: JSON.stringify({
+		const response = await client.api.v1.users.$post({
+			json: {
 				lastName: "山田",
 				firstName: "あいうえおかきくけこさ",
 				totalPurchaseAmount: 1000,
-			}),
+			},
 		});
 
 		// 検証
@@ -249,16 +228,12 @@ describe("POST /user", () => {
 
 	it("totalPurchaseAmountが0の場合に正常終了すること", async () => {
 		// テスト実行
-		const response = await app.request("/users", {
-			method: "POST",
-			headers: {
-				"Content-Type": "application/json",
-			},
-			body: JSON.stringify({
+		const response = await client.api.v1.users.$post({
+			json: {
 				lastName: "山田",
 				firstName: "太郎",
 				totalPurchaseAmount: 0,
-			}),
+			},
 		});
 
 		// 検証
@@ -268,16 +243,12 @@ describe("POST /user", () => {
 
 	it("totalPurchaseAmountがマイナスの場合にバリデーションエラーになること", async () => {
 		// テスト実行
-		const response = await app.request("/users", {
-			method: "POST",
-			headers: {
-				"Content-Type": "application/json",
-			},
-			body: JSON.stringify({
+		const response = await client.api.v1.users.$post({
+			json: {
 				lastName: "山田",
 				firstName: "太郎",
 				totalPurchaseAmount: -1,
-			}),
+			},
 		});
 
 		// 検証
@@ -287,16 +258,12 @@ describe("POST /user", () => {
 
 	it("totalPurchaseAmountが文字列の場合にバリデーションエラーになること", async () => {
 		// テスト実行
-		const response = await app.request("/users", {
-			method: "POST",
-			headers: {
-				"Content-Type": "application/json",
-			},
-			body: JSON.stringify({
+		const response = await client.api.v1.users.$post({
+			json: {
 				lastName: "山田",
 				firstName: "太郎",
 				totalPurchaseAmount: "1000",
-			}),
+			} as never,
 		});
 
 		// 検証
@@ -305,10 +272,10 @@ describe("POST /user", () => {
 	});
 });
 
-describe("GET /user", () => {
+describe("GET /api/v1/users", () => {
 	it("正常終了すること", async () => {
 		// テスト実行
-		const response = await app.request("/users");
+		const response = await client.api.v1.users.$get();
 
 		// 検証
 		expect(response.status).toBe(200);
@@ -316,12 +283,14 @@ describe("GET /user", () => {
 	});
 });
 
-describe("GET /user/:uid", () => {
-	const uid = "550e8400-e29b-41d4-a716-446655440000";
-
+describe("GET /api/v1/users/:uid", () => {
 	it("正常終了すること", async () => {
 		// テスト実行
-		const response = await app.request(`/users/${uid}`);
+		const response = await client.api.v1.users[":uid"].$get({
+			param: {
+				uid: uid,
+			},
+		});
 
 		// 検証
 		expect(response.status).toBe(200);
@@ -333,7 +302,11 @@ describe("GET /user/:uid", () => {
 
 	it("uidがUUID形式ではない場合にバリデーションエラーになること", async () => {
 		// テスト実行
-		const response = await app.request("/users/invalid-uid");
+		const response = await client.api.v1.users[":uid"].$get({
+			param: {
+				uid: "invalid-uid",
+			},
+		});
 
 		// 検証
 		expect(response.status).toBe(400);
@@ -341,21 +314,18 @@ describe("GET /user/:uid", () => {
 	});
 });
 
-describe("PUT /user/:uid", () => {
-	const uid = "550e8400-e29b-41d4-a716-446655440000";
-
+describe("PUT /api/v1/users/:uid", () => {
 	it("正常終了すること", async () => {
 		// テスト実行
-		const response = await app.request(`/users/${uid}`, {
-			method: "PUT",
-			headers: {
-				"Content-Type": "application/json",
+		const response = await client.api.v1.users[":uid"].$put({
+			param: {
+				uid: uid,
 			},
-			body: JSON.stringify({
+			json: {
 				lastName: "山田",
 				firstName: "次郎",
 				totalPurchaseAmount: 2000,
-			}),
+			},
 		});
 
 		// 検証
@@ -371,16 +341,15 @@ describe("PUT /user/:uid", () => {
 
 	it("uidがUUID形式ではない場合にバリデーションエラーになること", async () => {
 		// テスト実行
-		const response = await app.request("/users/invalid-uid", {
-			method: "PUT",
-			headers: {
-				"Content-Type": "application/json",
+		const response = await client.api.v1.users[":uid"].$put({
+			param: {
+				uid: "invalid-uid",
 			},
-			body: JSON.stringify({
+			json: {
 				lastName: "山田",
 				firstName: "次郎",
 				totalPurchaseAmount: 2000,
-			}),
+			},
 		});
 
 		// 検証
@@ -390,15 +359,14 @@ describe("PUT /user/:uid", () => {
 
 	it("lastNameが未指定の場合にバリデーションエラーになること", async () => {
 		// テスト実行
-		const response = await app.request(`/users/${uid}`, {
-			method: "PUT",
-			headers: {
-				"Content-Type": "application/json",
+		const response = await client.api.v1.users[":uid"].$put({
+			param: {
+				uid: uid,
 			},
-			body: JSON.stringify({
+			json: {
 				firstName: "次郎",
 				totalPurchaseAmount: 2000,
-			}),
+			} as never,
 		});
 
 		// 検証
@@ -408,15 +376,14 @@ describe("PUT /user/:uid", () => {
 
 	it("firstNameが未指定の場合にバリデーションエラーになること", async () => {
 		// テスト実行
-		const response = await app.request(`/users/${uid}`, {
-			method: "PUT",
-			headers: {
-				"Content-Type": "application/json",
+		const response = await client.api.v1.users[":uid"].$put({
+			param: {
+				uid: uid,
 			},
-			body: JSON.stringify({
+			json: {
 				lastName: "山田",
 				totalPurchaseAmount: 2000,
-			}),
+			} as never,
 		});
 
 		// 検証
@@ -426,15 +393,14 @@ describe("PUT /user/:uid", () => {
 
 	it("totalPurchaseAmountが未指定の場合にバリデーションエラーになること", async () => {
 		// テスト実行
-		const response = await app.request(`/users/${uid}`, {
-			method: "PUT",
-			headers: {
-				"Content-Type": "application/json",
+		const response = await client.api.v1.users[":uid"].$put({
+			param: {
+				uid: uid,
 			},
-			body: JSON.stringify({
+			json: {
 				lastName: "山田",
 				firstName: "次郎",
-			}),
+			} as never,
 		});
 
 		// 検証
@@ -444,16 +410,15 @@ describe("PUT /user/:uid", () => {
 
 	it("lastNameが10文字以内の場合に正常終了すること", async () => {
 		// テスト実行
-		const response = await app.request(`/users/${uid}`, {
-			method: "PUT",
-			headers: {
-				"Content-Type": "application/json",
+		const response = await client.api.v1.users[":uid"].$put({
+			param: {
+				uid: uid,
 			},
-			body: JSON.stringify({
+			json: {
 				lastName: "あいうえおかきくけこ",
-				firstName: "太郎",
+				firstName: "次郎",
 				totalPurchaseAmount: 1000,
-			}),
+			},
 		});
 
 		// 検証
@@ -463,16 +428,15 @@ describe("PUT /user/:uid", () => {
 
 	it("lastNameが10文字を超えている場合にバリデーションエラーになること", async () => {
 		// テスト実行
-		const response = await app.request(`/users/${uid}`, {
-			method: "PUT",
-			headers: {
-				"Content-Type": "application/json",
+		const response = await client.api.v1.users[":uid"].$put({
+			param: {
+				uid: uid,
 			},
-			body: JSON.stringify({
+			json: {
 				lastName: "あいうえおかきくけこさ",
-				firstName: "太郎",
+				firstName: "次郎",
 				totalPurchaseAmount: 1000,
-			}),
+			},
 		});
 
 		// 検証
@@ -482,16 +446,15 @@ describe("PUT /user/:uid", () => {
 
 	it("firstNameが10文字以内の場合に正常終了すること", async () => {
 		// テスト実行
-		const response = await app.request(`/users/${uid}`, {
-			method: "PUT",
-			headers: {
-				"Content-Type": "application/json",
+		const response = await client.api.v1.users[":uid"].$put({
+			param: {
+				uid: uid,
 			},
-			body: JSON.stringify({
+			json: {
 				lastName: "山田",
 				firstName: "あいうえおかきくけこ",
 				totalPurchaseAmount: 1000,
-			}),
+			},
 		});
 
 		// 検証
@@ -501,16 +464,15 @@ describe("PUT /user/:uid", () => {
 
 	it("firstNameが10文字を超えている場合にバリデーションエラーになること", async () => {
 		// テスト実行
-		const response = await app.request(`/users/${uid}`, {
-			method: "PUT",
-			headers: {
-				"Content-Type": "application/json",
+		const response = await client.api.v1.users[":uid"].$put({
+			param: {
+				uid: uid,
 			},
-			body: JSON.stringify({
+			json: {
 				lastName: "山田",
 				firstName: "あいうえおかきくけこさ",
 				totalPurchaseAmount: 1000,
-			}),
+			},
 		});
 
 		// 検証
@@ -520,16 +482,15 @@ describe("PUT /user/:uid", () => {
 
 	it("totalPurchaseAmountが0の場合に正常終了すること", async () => {
 		// テスト実行
-		const response = await app.request(`/users/${uid}`, {
-			method: "PUT",
-			headers: {
-				"Content-Type": "application/json",
+		const response = await client.api.v1.users[":uid"].$put({
+			param: {
+				uid: uid,
 			},
-			body: JSON.stringify({
+			json: {
 				lastName: "山田",
 				firstName: "太郎",
 				totalPurchaseAmount: 0,
-			}),
+			},
 		});
 
 		// 検証
@@ -539,16 +500,15 @@ describe("PUT /user/:uid", () => {
 
 	it("totalPurchaseAmountがマイナスの場合にバリデーションエラーになること", async () => {
 		// テスト実行
-		const response = await app.request(`/users/${uid}`, {
-			method: "PUT",
-			headers: {
-				"Content-Type": "application/json",
+		const response = await client.api.v1.users[":uid"].$put({
+			param: {
+				uid: uid,
 			},
-			body: JSON.stringify({
+			json: {
 				lastName: "山田",
-				firstName: "次郎",
+				firstName: "太郎",
 				totalPurchaseAmount: -1,
-			}),
+			},
 		});
 
 		// 検証
@@ -557,13 +517,13 @@ describe("PUT /user/:uid", () => {
 	});
 });
 
-describe("DELETE /user/:uid", () => {
-	const uid = "550e8400-e29b-41d4-a716-446655440000";
-
+describe("DELETE /api/v1/users/:uid", () => {
 	it("正常終了すること", async () => {
 		// テスト実行
-		const response = await app.request(`/users/${uid}`, {
-			method: "DELETE",
+		const response = await client.api.v1.users[":uid"].$delete({
+			param: {
+				uid: uid,
+			},
 		});
 
 		// 検証
@@ -576,8 +536,10 @@ describe("DELETE /user/:uid", () => {
 
 	it("uidがUUID形式ではない場合にバリデーションエラーになること", async () => {
 		// テスト実行
-		const response = await app.request("/users/invalid-uid", {
-			method: "DELETE",
+		const response = await client.api.v1.users[":uid"].$delete({
+			param: {
+				uid: "invalid-uid",
+			},
 		});
 
 		// 検証

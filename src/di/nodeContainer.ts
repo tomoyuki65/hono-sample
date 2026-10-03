@@ -21,11 +21,11 @@ export const createNodeContainer = (config: NodeConfig) => {
 	const sampleTextUseCase = new SampleTextUseCase();
 
 	// ユーザー関連のユースケースを初期化
-	const createUserUseCase = new CreateUserUseCase(dbPg);
-	const findUsersUseCase = new FindUsersUseCase(dbPg);
-	const findUserUseCase = new FindUserUseCase(dbPg);
-	const updateUserUseCase = new UpdateUserUseCase(dbPg);
-	const deleteUserUseCase = new DeleteUserUseCase(dbPg);
+	const createUserUseCase = new CreateUserUseCase(dbPg.db);
+	const findUsersUseCase = new FindUsersUseCase(dbPg.db);
+	const findUserUseCase = new FindUserUseCase(dbPg.db);
+	const updateUserUseCase = new UpdateUserUseCase(dbPg.db);
+	const deleteUserUseCase = new DeleteUserUseCase(dbPg.db);
 
 	return {
 		sampleHelloUseCase,

@@ -23,23 +23,24 @@ export const createSampleRoutes = (
 	sampleHelloUseCase: SampleHelloUseCase,
 	sampleTextUseCase: SampleTextUseCase,
 ) => {
-	const routes = new Hono();
+	// Honoでルーティングを作る際は、メソッドチェーン推薦
+	return (
+		new Hono()
+			// GET /sample
+			.get("/", createSampleHelloHandler(sampleHelloUseCase))
+			// POST /sample
+			.post(
+				"/",
+				zValidator("json", sampleTextRequestBodySchema), // バリデーションチェック
+				(c) => {
+					// バリデーション済みのリクエストパラメータを取得
+					const { text } = c.req.valid("json");
 
-	routes.get("/", createSampleHelloHandler(sampleHelloUseCase));
+					// バリデーション済みのリクエストパラメータを取得
+					const input: SampleTextInput = { text };
 
-	routes.post(
-		"/",
-		zValidator("json", sampleTextRequestBodySchema), // バリデーションチェック
-		(c) => {
-			// バリデーション済みのリクエストパラメータを取得
-			const { text } = c.req.valid("json");
-
-			// インプットパラメータ作成
-			const input: SampleTextInput = { text };
-
-			return createSampleTextHandler(sampleTextUseCase)(c, input);
-		},
+					return createSampleTextHandler(sampleTextUseCase)(c, input);
+				},
+			)
 	);
-
-	return routes;
 };

@@ -74,7 +74,7 @@ describe("CreateUserUseCase", () => {
 });
 
 describe("FindUsersUseCase", () => {
-	it("全てのユーザーを取得できる", async () => {
+	it("全てのユーザーを取得できること", async () => {
 		// DBのモック化
 		const users = [
 			{
@@ -110,7 +110,7 @@ describe("FindUsersUseCase", () => {
 });
 
 describe("FindUserUseCase", () => {
-	it("指定したユーザーを取得できる", async () => {
+	it("指定したユーザーを取得できること", async () => {
 		// DBのモック化
 		const user = {
 			uid: "00000000-0000-0000-0000-000000000001",
@@ -144,7 +144,7 @@ describe("FindUserUseCase", () => {
 		expect(limit).toHaveBeenCalledWith(1);
 	});
 
-	it("ユーザーが存在しない場合は空オブジェクトを返す", async () => {
+	it("ユーザーが存在しない場合は空オブジェクトを返すこと", async () => {
 		// DBのモック化
 		const limit = vi.fn().mockResolvedValue([]);
 		const where = vi.fn().mockReturnValue({ limit });
@@ -172,7 +172,7 @@ describe("FindUserUseCase", () => {
 });
 
 describe("UpdateUserUseCase", () => {
-	it("ユーザーを更新できる", async () => {
+	it("ユーザーを更新できること", async () => {
 		// DBのモック化
 		const user = {
 			uid: "00000000-0000-0000-0000-000000000001",
@@ -222,7 +222,7 @@ describe("UpdateUserUseCase", () => {
 		});
 	});
 
-	it("ユーザーが存在しない場合はUserNotFoundErrorを投げる", async () => {
+	it("ユーザーが存在しない場合はUserNotFoundErrorを投げること", async () => {
 		// DBのモック化
 		const returning = vi.fn().mockResolvedValue([]);
 		const where = vi.fn().mockReturnValue({ returning });
@@ -260,7 +260,7 @@ describe("UpdateUserUseCase", () => {
 });
 
 describe("DeleteUserUseCase", () => {
-	it("ユーザーを削除できる", async () => {
+	it("ユーザーを削除できること", async () => {
 		// DBのモック化
 		const user = {
 			uid: "00000000-0000-0000-0000-000000000001",
@@ -291,7 +291,7 @@ describe("DeleteUserUseCase", () => {
 		});
 	});
 
-	it("ユーザーが存在しない場合はUserNotFoundErrorを投げる", async () => {
+	it("ユーザーが存在しない場合はUserNotFoundErrorを投げること", async () => {
 		// DBのモック化
 		const returning = vi.fn().mockResolvedValue([]);
 		const where = vi.fn().mockReturnValue({ returning });

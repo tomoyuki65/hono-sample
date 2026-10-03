@@ -19,32 +19,26 @@ export type AppVariables = {
 	};
 };
 
-export const createApp = (config: AppConfig, routes: Hono) => {
-	const app = new Hono<AppVariables>();
-
-	app.get("/", (c) => {
-		return c.text("Hello Hono!");
-	});
-
-	// エラーハンドラー設定
-	app.onError(errorHandler);
-
-	// CORS設定
-	app.use(
-		"*",
-		cors({
-			origin: config.corsOrigin,
-			allowHeaders: ["Content-Type", "Authorization"], // Bearerトークンで認証する場合
-			credentials: true, // Cookieを利用する場合
-		}),
+export const createApp = (config: AppConfig) => {
+	// Honoでルーティングを作る際は、メソッドチェーン推薦
+	return (
+		new Hono<AppVariables>()
+			.get("/", (c) => {
+				return c.text("Hello Hono!");
+			})
+			// エラーハンドラー設定
+			.onError(errorHandler)
+			// CORS設定
+			.use(
+				"*",
+				cors({
+					origin: config.corsOrigin,
+					allowHeaders: ["Content-Type", "Authorization"],
+					credentials: true,
+				}),
+			)
+			// 共通ミドルウェア設定
+			.use("*", requestId())
+			.use("*", requestLogger)
 	);
-
-	// 共通ミドルウェア設定
-	app.use("*", requestId());
-	app.use("*", requestLogger);
-
-	// APIのルーティング設定
-	app.route("/api", routes);
-
-	return app;
 };
