@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import type { NodeContainer } from "../../di/nodeContainer.js";
 import { createUserRoutes } from "../http/generic/user/routes.js";
 import { createSampleRoutes } from "../http/supporting/sample/routes.js";
+import { createMemberRoutes } from "./core/member/routes.js";
 
 export const createRoutesNode = (container: NodeContainer) => {
 	/******************************
@@ -25,6 +26,10 @@ export const createRoutesNode = (container: NodeContainer) => {
 				container.updateUserUseCase,
 				container.deleteUserUseCase,
 			),
+		)
+		.route(
+			"/members",
+			createMemberRoutes(container.calculateMemberRankUseCase),
 		);
 
 	/******************************

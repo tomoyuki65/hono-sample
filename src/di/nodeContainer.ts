@@ -1,3 +1,4 @@
+import { CalculateMemberRankUseCase } from "../core/member/usecase/calculateMemberRank.js";
 import {
 	CreateUserUseCase,
 	DeleteUserUseCase,
@@ -5,7 +6,9 @@ import {
 	FindUserUseCase,
 	UpdateUserUseCase,
 } from "../generic/user/useCase.js";
+import { Database } from "../infrastructure/database/database.js";
 import { createDbPg } from "../infrastructure/database/drizzle/pg/client.js";
+import { DrizzleRepositoryFactory } from "../infrastructure/repository/drizzleRepositoryFactory.js";
 import type { NodeConfig } from "../runtime/node/config.js";
 import {
 	SampleHelloUseCase,
@@ -27,6 +30,14 @@ export const createNodeContainer = (config: NodeConfig) => {
 	const updateUserUseCase = new UpdateUserUseCase(dbPg.db);
 	const deleteUserUseCase = new DeleteUserUseCase(dbPg.db);
 
+	// メンバードメイン関連のユースケースを初期化
+	const database = new Database(dbPg.db);
+	const drizzleRepositoryFactory = new DrizzleRepositoryFactory();
+	const calculateMemberRankUseCase = new CalculateMemberRankUseCase(
+		database,
+		drizzleRepositoryFactory,
+	);
+
 	return {
 		sampleHelloUseCase,
 		sampleTextUseCase,
@@ -35,6 +46,7 @@ export const createNodeContainer = (config: NodeConfig) => {
 		findUserUseCase,
 		updateUserUseCase,
 		deleteUserUseCase,
+		calculateMemberRankUseCase,
 	};
 };
 
