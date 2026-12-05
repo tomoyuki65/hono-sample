@@ -5,10 +5,11 @@ TypeScriptのフレームワーク「Hono」によるバックエンドAPI開発
 ## 動作要件
 
 - node: 24.21.0
-  - ※ .npmrc と package.json の engines でバージョン固定
+  - ※ mise と .npmrc と package.json の engines でバージョン固定
 - pnpm: 12.6.0
   - パッケージマネージャー
   - .npmrc と package.json の engines、packageManager でバージョン固定
+  - miseではpackageManagerをチェックするように設定
 - Hono: 4.13.9
   - TypeScriptフレームワーク
 - Biome: 2.5.14
@@ -160,39 +161,28 @@ TypeScriptのフレームワーク「Hono」によるバックエンドAPI開発
   
 ## ローカル開発環境の構築方法
 
-### 1. nodeのインストール
+### 1. nodeとpnpmのインストール
 
 nodeのインストールが必要な場合は、バージョン管理ライブラリを利用するのがおすすめです。  
-ライブラリ「`volta`」を利用する場合は、以下のコマンドでインストール可能です。  
+ライブラリ「`mise`」を利用する場合は、以下のコマンドでインストール可能です。  
   
 ```
-curl https://get.volta.sh | bash
+curl -fsSL https://mise.run | sh
+echo 'eval "$(~/.local/bin/mise activate zsh)"' >> ~/.zshrc
+source ~/.zshrc
 ```
-  
-> ※voltaのバージョンアップしたい場合は、コマンド再実行で可能です。
   
 <br/>
   
-次に以下のコマンドを実行し、nodeをインストールできます。
+次に以下のコマンドを実行し、miseで対象バージョンのnodeとpnpmをインストールできます。
   
 ```
-volta install node@24.21.0
-```
-  
----
-
-### 2. pnpmのインストール
-
-本プロジェクトではパッケージ管理に「pnpm」を利用しています。  
-Homebrewでインストールするには以下のコマンドを実行して下さい。  
-  
-```
-brew install pnpm
+mise install
 ```
   
 ---
   
-### 3. pnpmと依存関係のインストール
+### 2. pnpmと依存関係のインストール
 
 次に以下のコマンドを実行し、パッケージマネージャー「pnpm」と依存関係のインストーをして下さい。
 
@@ -202,7 +192,7 @@ pnpm install --frozen-lockfile
   
 ---
   
-### 4. 環境変数ファイルのリネーム
+### 3. 環境変数ファイルのリネーム
   
 ```
 cp ./.env.example ./.env
@@ -210,7 +200,7 @@ cp ./.env.example ./.env
   
 ---
   
-### 5. DBコンテナの起動
+### 4. DBコンテナの起動
   
 ```
 docker compose up -d
@@ -218,12 +208,12 @@ docker compose up -d
   
 ---
   
-### 6. マイグレーションの実行
+### 5. マイグレーションの実行
   
 ```
 pnpm drizzle-kit migrate --config=drizzle.pg.config.ts
 ```
-> ※テスト用DBにマイグレーションする場合は、「ENV=testing pnpm drizzle-kit migrate –config=drizzle.pg.config.ts」
+> ※テスト用DBにマイグレーションする場合は、「ENV=testing pnpm drizzle-kit migrate --config=drizzle.pg.config.ts」
   
 > ※注）drizzle-kitにロールバック用コマンドはないため、取り消したい場合は逆の処理を実行するためのSQLを作って実行する必要あり。
 
@@ -231,7 +221,7 @@ pnpm drizzle-kit migrate --config=drizzle.pg.config.ts
   
 ---
   
-### 7. サーバー起動
+### 6. サーバー起動
   
 ```
 pnpm run dev
@@ -240,7 +230,7 @@ pnpm run dev
   
 ---
   
-### 8. Dockerコンテナの停止・削除
+### 7. Dockerコンテナの停止・削除
   
 ```
 docker compose down
@@ -327,5 +317,4 @@ Base URL: http://localhost:3000
 <br/>
   
 ## 参考記事  
-[・Hono入門｜TypeScriptでAPIを作成する方法【Node.js・Cloudflare対応】](https://tomoyuki65.com/hono-typescript-api)  
-  
+[・Hono入門｜TypeScriptでAPIを作成する方法【Node.js・Cloudflare対応】](https://tomoyuki65.com/hono-typescript-api)
