@@ -15,10 +15,10 @@ import {
 	SampleTextUseCase,
 } from "../supporting/sample/useCase.js";
 
-export const createNodeContainer = (config: NodeConfig) => {
-	// DBインスタンスの初期化
-	const dbPg = createDbPg(config.db);
-
+export const createNodeContainer = (
+	config: NodeConfig,
+	dbPg = createDbPg(config.db), // DBインスタンスの初期化
+) => {
 	// サンプル関連のユースケースを初期化
 	const sampleHelloUseCase = new SampleHelloUseCase();
 	const sampleTextUseCase = new SampleTextUseCase();
